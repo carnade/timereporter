@@ -1,0 +1,26 @@
+# Secrets / machine-specific settings
+.env
+
+# Data – lives only on the host running the container
+data/
+backups/
+backend/data/
+
+# Build output
+frontend/dist/
+backend/static/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Node
+node_modules/
+.vite/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+.claude/

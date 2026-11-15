@@ -1,0 +1,22 @@
+services:
+  timereport:
+    build: .
+    image: timereport
+    container_name: timereport
+    ports:
+      # Host port and bind address come from .env (see .env.example); defaults need no .env.
+      # 0.0.0.0 = reachable from the whole LAN, 127.0.0.1 = this machine only.
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-6101}:8000"
+    volumes:
+      # Bind mount: the SQLite file lives in ./data on the host, so rebuilding or
+      # recreating the container never touches it. Only deleting the folder does.
+      - ./data:/data
+    healthcheck:
+      # python:slim has no curl, so use Python itself.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # Survives a NAS reboot without anyone logging in to restart it.
+    restart: unless-stopped
