@@ -153,6 +153,9 @@ input.hours.invalid { border-color: var(--danger); background: #fbeae8; }
 .form-grid label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; color: var(--navy); }
 .inline { display: flex; gap: 8px; }
 .inline select:first-child { flex: 1; }
+/* Checkbox label: side by side, not stacked like the select labels above. */
+.form-grid label.check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.form-grid label.check input { width: 16px; height: 16px; accent-color: var(--orange); margin: 0; }
 
 @media (max-width: 700px) {
   .topbar { padding: 10px 16px; gap: 12px; }

@@ -377,7 +377,8 @@ def export(
     start: str = Query(..., pattern=r"^\d{4}-\d{2}$", description="First month, YYYY-MM"),
     months: int = Query(1, ge=1, le=24),
     user_id: int | None = None,
-    fmt: str = Query("xlsx", pattern="^(xlsx|csv|pdf)$"),
+    fmt: str = Query("pdf", pattern="^(xlsx|csv|pdf)$"),
+    details: bool = Query(False, description="Include the per-day detail rows (pdf, xlsx)"),
 ):
     y, m = map(int, start.split("-"))
     if not 1 <= m <= 12:
@@ -412,7 +413,7 @@ def export(
         r["weekday"] = d.strftime("%a")
 
     if fmt == "pdf":
-        return StreamingResponse(_build_pdf(rows, first, last), media_type="application/pdf", headers=headers)
+        return StreamingResponse(_build_pdf(rows, first, last, details), media_type="application/pdf", headers=headers)
 
     if fmt == "csv":
         buf = io.StringIO()
@@ -427,17 +428,20 @@ def export(
     bold = Font(bold=True, color="FFFFFF")
     fill = PatternFill("solid", fgColor="2F4858")
 
-    ws = wb.active
-    ws.title = "Details"
-    ws.append(["Date", "Week", "Weekday", "User", "Task", "Hours"])
-    for r in rows:
-        ws.append([date.fromisoformat(r["day"]), r["week"], r["weekday"], r["user"], r["task"], r["hours"]])
-    for c in ws[1]:
-        c.font, c.fill = bold, fill
-    for row in ws.iter_rows(min_row=2, max_col=1):
-        row[0].number_format = "yyyy-mm-dd"
-    for col, width in zip("ABCDEF", (12, 7, 9, 22, 30, 8)):
-        ws.column_dimensions[col].width = width
+    if details:
+        ws = wb.active
+        ws.title = "Details"
+        ws.append(["Date", "Week", "Weekday", "User", "Task", "Hours"])
+        for r in rows:
+            ws.append([date.fromisoformat(r["day"]), r["week"], r["weekday"], r["user"], r["task"], r["hours"]])
+        for c in ws[1]:
+            c.font, c.fill = bold, fill
+        for row in ws.iter_rows(min_row=2, max_col=1):
+            row[0].number_format = "yyyy-mm-dd"
+        for col, width in zip("ABCDEF", (12, 7, 9, 22, 30, 8)):
+            ws.column_dimensions[col].width = width
+    else:
+        wb.remove(wb.active)  # Summary-only workbook; a Workbook always starts with one sheet.
 
     # Summary per user × month × task
     summary: dict[tuple, float] = {}
@@ -470,7 +474,7 @@ def _hours(h: float) -> str:
     return f"{h:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-def _build_pdf(rows: list[dict], first: date, last: date) -> io.BytesIO:
+def _build_pdf(rows: list[dict], first: date, last: date, details: bool = False) -> io.BytesIO:
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import getSampleStyleSheet
@@ -553,7 +557,11 @@ def _build_pdf(rows: list[dict], first: date, last: date) -> io.BytesIO:
         story.append(Paragraph("Summary", h2))
         story.append(table(data, [35 * mm, 105 * mm, 30 * mm], total_rows))
 
-        # Details grouped by ISO week
+        if not details:
+            continue
+
+        # Details grouped by ISO week, always starting on a new page.
+        story.append(PageBreak())
         data = [["Week", "Date", "Day", "Task", "Hours"]]
         total_rows = []
         week_key, week_sum = None, 0.0
@@ -572,14 +580,6 @@ def _build_pdf(rows: list[dict], first: date, last: date) -> io.BytesIO:
         total_rows.append(len(data) - 1)
         story.append(Paragraph("Details", h2))
         story.append(table(data, [14 * mm, 24 * mm, 36 * mm, 76 * mm, 20 * mm], total_rows))
-
-        story.append(Spacer(1, 18 * mm))
-        sig = Table([["", "", ""], ["Signature", "", "Approved by"]], colWidths=[70 * mm, 30 * mm, 70 * mm])
-        sig.setStyle(TableStyle([
-            ("LINEABOVE", (0, 1), (0, 1), 0.5, navy), ("LINEABOVE", (2, 1), (2, 1), 0.5, navy),
-            ("FONTSIZE", (0, 0), (-1, -1), 8), ("TEXTCOLOR", (0, 0), (-1, -1), colors.HexColor("#6B7985")),
-        ]))
-        story.append(sig)
 
     out = io.BytesIO()
     doc = SimpleDocTemplate(out, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,

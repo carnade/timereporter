@@ -11,17 +11,21 @@ export default function ExportView({ users }) {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [months, setMonths] = useState(1);
   const [userId, setUserId] = useState("");
-  const [fmt, setFmt] = useState("xlsx");
+  const [fmt, setFmt] = useState("pdf");
+  const [details, setDetails] = useState(false);
 
   const endIdx = year * 12 + (month - 1) + months - 1;
   const endLabel = `${MONTHS[endIdx % 12]} ${Math.floor(endIdx / 12)}`;
   const startLabel = `${MONTHS[month - 1]} ${year}`;
+
+  const hasDetailsToggle = fmt !== "csv";
 
   const params = new URLSearchParams({
     start: `${year}-${String(month).padStart(2, "0")}`,
     months: String(months),
     fmt,
   });
+  if (hasDetailsToggle && details) params.set("details", "true");
   if (userId) params.set("user_id", userId);
 
   return (
@@ -63,11 +67,17 @@ export default function ExportView({ users }) {
         <label>
           Format
           <select value={fmt} onChange={(e) => setFmt(e.target.value)}>
-            <option value="xlsx">Excel (.xlsx) – details + summary</option>
             <option value="pdf">PDF – printable report, one page per user</option>
+            <option value="xlsx">Excel (.xlsx)</option>
             <option value="csv">CSV (semicolon separated)</option>
           </select>
         </label>
+        {hasDetailsToggle && (
+          <label className="check">
+            <input type="checkbox" checked={details} onChange={(e) => setDetails(e.target.checked)} />
+            Add details
+          </label>
+        )}
       </div>
       <p className="muted">
         Period: <strong>{months === 1 ? startLabel : `${startLabel} – ${endLabel}`}</strong>
