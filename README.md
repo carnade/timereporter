@@ -59,7 +59,7 @@ ssh admin@<nas-ip> '. /etc/profile; cd /share/Container/timereport && docker com
 - **Base schedule** – each user's standard week (tasks × Mon–Sun hours).
 - **Users** – add/remove. Choose who is reporting in the top-right "Reporting as" (remembered in the browser). No passwords.
 - **Tasks** – add/remove; pick them as rows in the week view.
-- **Export** – choose first month, 1–12 months, one user or all. PDF (default; one section per user with logo and month summary), Excel or CSV (semicolon, decimal comma – opens directly in Swedish Excel). **Add details** (off by default) adds the per-day rows grouped by ISO week: a page of its own per user in the PDF, a Details sheet in Excel. CSV is always the detail rows, so the checkbox doesn't apply there.
+- **Export** – choose first month, 1–12 months, one user or all. PDF (default; one section per user with logo and month summary), Excel or CSV (semicolon, decimal comma – opens directly in Swedish Excel). **Add details** (off by default) adds the per-day rows grouped by ISO week: after the summary in the PDF, a Details sheet in Excel. With details on, **Details on separate page** (also off by default) forces a page break before them in the PDF. CSV is always the detail rows, so neither checkbox applies there.
 
 Removing a user or task hides it from lists but keeps its reported hours, so old exports stay correct.
 

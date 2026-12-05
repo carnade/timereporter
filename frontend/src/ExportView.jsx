@@ -13,12 +13,14 @@ export default function ExportView({ users }) {
   const [userId, setUserId] = useState("");
   const [fmt, setFmt] = useState("pdf");
   const [details, setDetails] = useState(false);
+  const [detailsPage, setDetailsPage] = useState(false);
 
   const endIdx = year * 12 + (month - 1) + months - 1;
   const endLabel = `${MONTHS[endIdx % 12]} ${Math.floor(endIdx / 12)}`;
   const startLabel = `${MONTHS[month - 1]} ${year}`;
 
   const hasDetailsToggle = fmt !== "csv";
+  const hasPageToggle = hasDetailsToggle && details && fmt === "pdf";
 
   const params = new URLSearchParams({
     start: `${year}-${String(month).padStart(2, "0")}`,
@@ -26,6 +28,7 @@ export default function ExportView({ users }) {
     fmt,
   });
   if (hasDetailsToggle && details) params.set("details", "true");
+  if (hasPageToggle && detailsPage) params.set("details_page", "true");
   if (userId) params.set("user_id", userId);
 
   return (
@@ -76,6 +79,12 @@ export default function ExportView({ users }) {
           <label className="check">
             <input type="checkbox" checked={details} onChange={(e) => setDetails(e.target.checked)} />
             Add details
+          </label>
+        )}
+        {hasPageToggle && (
+          <label className="check sub">
+            <input type="checkbox" checked={detailsPage} onChange={(e) => setDetailsPage(e.target.checked)} />
+            Details on separate page
           </label>
         )}
       </div>

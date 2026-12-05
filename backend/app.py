@@ -379,6 +379,7 @@ def export(
     user_id: int | None = None,
     fmt: str = Query("pdf", pattern="^(xlsx|csv|pdf)$"),
     details: bool = Query(False, description="Include the per-day detail rows (pdf, xlsx)"),
+    details_page: bool = Query(False, description="Start the detail rows on a new page (pdf)"),
 ):
     y, m = map(int, start.split("-"))
     if not 1 <= m <= 12:
@@ -413,7 +414,7 @@ def export(
         r["weekday"] = d.strftime("%a")
 
     if fmt == "pdf":
-        return StreamingResponse(_build_pdf(rows, first, last, details), media_type="application/pdf", headers=headers)
+        return StreamingResponse(_build_pdf(rows, first, last, details, details_page), media_type="application/pdf", headers=headers)
 
     if fmt == "csv":
         buf = io.StringIO()
@@ -474,7 +475,8 @@ def _hours(h: float) -> str:
     return f"{h:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-def _build_pdf(rows: list[dict], first: date, last: date, details: bool = False) -> io.BytesIO:
+def _build_pdf(rows: list[dict], first: date, last: date, details: bool = False,
+               details_page: bool = False) -> io.BytesIO:
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import getSampleStyleSheet
@@ -560,8 +562,9 @@ def _build_pdf(rows: list[dict], first: date, last: date, details: bool = False)
         if not details:
             continue
 
-        # Details grouped by ISO week, always starting on a new page.
-        story.append(PageBreak())
+        # Details grouped by ISO week, optionally on a page of their own.
+        if details_page:
+            story.append(PageBreak())
         data = [["Week", "Date", "Day", "Task", "Hours"]]
         total_rows = []
         week_key, week_sum = None, 0.0
